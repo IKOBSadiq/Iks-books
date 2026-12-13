@@ -118,4 +118,69 @@ document.getElementById("go").addEventListener("click",function(){
  var body="Hello, I would like to place this order:\n\n"+r.L.map(function(l){return l.q+" x "+l.t+" = "+N(l.s)}).join("\n")+"\n\nBooks: "+N(r.sub)+"\nDelivery to "+r.st+": "+(r.dl?N(r.dl):"Free")+"\nTOTAL: "+N(r.total)+"\n\nName: "+g("n")+"\nPhone: "+g("p")+"\nAddress: "+g("a")+"\nState: "+r.st+"\n\nI will pay by bank transfer"+(BANK.number?" to "+BANK.bank+", "+BANK.name+", "+BANK.number:". Please send me your account details")+". Thank you.";
  window.location.href="mailto:"+CONTACT_EMAIL+"?subject="+encodeURIComponent("Book order - "+N(r.total))+"&body="+encodeURIComponent(body)});
 render();sum();
+</script><script>
+(function(){
+var WA="2348160016523";
+var EMAIL=window.CONTACT_EMAIL||"ibrahimsadiqjr@gmail.com";
+var NOTE="Payment is by bank transfer. After you place your order, we will send you our account details. Transfer the total, then send your payment proof on WhatsApp or by replying to the email. Your copy ships once payment is confirmed.";
+var $=function(id){return document.getElementById(id)};
+var go=$("go"),msg=$("msg"),pn=$("paynote");
+if(!go)return;
+function naira(n){return "₦"+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function build(){
+ var lines=[],count=0,cards=document.querySelectorAll("#grid .card");
+ for(var i=0;i<cards.length;i++){
+  var h=cards[i].querySelector("h3");if(!h)continue;
+  var opts=cards[i].querySelectorAll(".opt");
+  for(var j=0;j<opts.length;j++){
+   var o=opts[j],q=o.querySelector(".qty span");
+   var qty=q?(parseInt(q.textContent,10)||0):0;
+   if(!qty)continue;
+   var b=o.querySelector("b"),m=o.textContent.match(/₦\s*([\d,]+)/);
+   var price=m?parseInt(m[1].replace(/,/g,""),10):0;
+   count+=qty;
+   lines.push(qty+" x "+h.textContent.trim()+" ("+(b?b.textContent.trim():"")+") = "+naira(qty*price));
+  }
+ }
+ var name=$("n").value.trim(),phone=$("p").value.trim(),addr=$("a").value.trim();
+ var s=$("s"),state=s.options[s.selectedIndex]?s.options[s.selectedIndex].text:s.value;
+ if(!count){msg.textContent="Please choose at least one book with the + button.";return null}
+ if(!name||!phone||!addr){msg.textContent="Please fill in your name, phone number and delivery address.";return null}
+ msg.textContent="";
+ var tl=[],total="",rows=$("tot")?$("tot").children:[];
+ for(var k=0;k<rows.length;k++){
+  var r=rows[k],c=r.children,isG=r.classList.contains("g")||!!r.querySelector(".g"),t;
+  if(c.length>=2){
+   var lab=c[0].textContent.trim(),val=c[c.length-1].textContent.trim();
+   t=(isG?lab.toUpperCase():lab)+": "+val;
+   if(isG)total=val;
+  }else t=r.textContent.trim();
+  tl.push(t);
+ }
+ var text="Hello, I would like to place this order:\n\n"+lines.join("\n")+"\n\n"+tl.join("\n")+"\n\nName: "+name+"\nPhone: "+phone+"\nAddress: "+addr+"\nState: "+state+"\n\nI will pay by bank transfer. Please send me your account details. Thank you.";
+ return {text:text,total:total};
+}
+function send(kind){
+ var d=build();if(!d)return;
+ var subj="Book order"+(d.total?" - "+d.total:"");
+ window.location.href=kind==="wa"
+  ?"https://wa.me/"+WA+"?text="+encodeURIComponent(d.text)
+  :"mailto:"+EMAIL+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(d.text);
+}
+var box=document.createElement("div");
+box.style.cssText="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)";
+box.innerHTML='<p class="note" style="margin:0 0 10px">Choose how you want to send your order:</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="owa">Order on WhatsApp</button><button type="button" class="btn" id="oem" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Order by Email</button></div><p class="note" style="margin:10px 0 0">After you pay, send your payment proof on WhatsApp or by replying to the email.</p>';
+go.parentNode.insertBefore(box,go.nextSibling);
+document.addEventListener("click",function(e){
+ var t=e.target&&e.target.closest?e.target.closest("#go"):null;
+ if(!t)return;
+ e.stopImmediatePropagation();e.preventDefault();
+ if(build()){box.style.display="block";box.scrollIntoView({behavior:"smooth",block:"nearest"})}
+ else box.style.display="none";
+},true);
+$("owa").addEventListener("click",function(){send("wa")});
+$("oem").addEventListener("click",function(){send("em")});
+function fix(){if(pn&&pn.textContent!==NOTE)pn.textContent=NOTE}
+if(pn){fix();new MutationObserver(fix).observe(pn,{childList:true,characterData:true,subtree:true})}
+})();
 </script></body></html>
